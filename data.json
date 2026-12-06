@@ -124,15 +124,14 @@
       "tracks": [
         {
           "title": "IL CASTAGNA//FREE EVERYONE",
-          "src": "MUSICA/VSN - IL CASTAGNA - 1796512570039 2026-12-06 00_16.m4a"
+          "src": "MUSICA/IL_CASTAGNA.mp3"
         },
         {
           "title": "CARA IRINA (TERRIBILE)",
           "src": "MUSICA/CARA_IRINA.mp3"
         }
       ],
-      "artists": "VSN",
-      "isSingle": true
+      "artists": "VSN"
     },
     {
       "albumTitle": "STUPRO MUSICA 2",
