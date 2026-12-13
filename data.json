@@ -134,6 +134,41 @@
       "artists": "VSN"
     },
     {
+      "albumTitle": "WIKIPEDIA TAPE",
+      "albumCover": "wikipedia tape.png",
+      "tracks": [
+        {
+          "title": "CHROMEBOOK",
+          "src": "MUSICA/Chrome_book.mp3"
+        },
+        {
+          "title": "PROJECT P",
+          "src": "MUSICA/Project_p.mp3"
+        },
+        {
+          "title": "PICCOLA PERC",
+          "src": "MUSICA/piccola_perc.mp3"
+        },
+        {
+          "title": "IAN CONNOR",
+          "src": "MUSICA/Ian_connor.mp3"
+        },
+        {
+          "title": "BERGHAIN 2",
+          "src": "MUSICA/Berghain_2.mp3"
+        },
+        {
+          "title": "SIAMO ANDATI PICCOLO ATTIKO",
+          "src": "MUSICA/siamo_andati_piccolo_attiko.mp3"
+        },
+        {
+          "title": "NCS DELLESTATE SANMONTANA",
+          "src": "MUSICA/NCS_DELLESTATE_SANMONTANA.mp3"
+        }
+      ],
+      "artists": "Yung CAC, VSN"
+    },
+    {
       "albumTitle": "STUPRO MUSICA 2",
       "albumCover": "album2.jpg",
       "unreleased": true,
