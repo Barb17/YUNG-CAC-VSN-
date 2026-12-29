@@ -1,4 +1,5 @@
-const CACHE_NAME = 'yngcac-cache-v3';
+const CACHE_NAME = 'yngcac-cache-v4';
+const MAX_CACHEABLE_ASSET_BYTES = 1500000; // 1.5 MB: evita di intasare CacheStorage con PNG/asset giganti
 
 const PRECACHE_URLS = [
     './index.html',
@@ -78,14 +79,17 @@ self.addEventListener('fetch', event => {
         return;
     }
 
-    // Strategia Stale-While-Revalidate per asset leggeri (icone, copertine, manifest)
+    // Strategia Stale-While-Revalidate per asset leggeri (icone, copertine leggere, manifest)
     event.respondWith(
         caches.open(CACHE_NAME).then(cache =>
             cache.match(request).then(cachedResponse => {
                 const fetchPromise = fetch(request)
                     .then(networkResponse => {
                         if (networkResponse && networkResponse.status === 200 && networkResponse.type === 'basic') {
-                            cache.put(request, networkResponse.clone());
+                            const contentLen = parseInt(networkResponse.headers.get('content-length') || '0', 10);
+                            if (!contentLen || contentLen <= MAX_CACHEABLE_ASSET_BYTES) {
+                                cache.put(request, networkResponse.clone());
+                            }
                         }
                         return networkResponse;
                     })
