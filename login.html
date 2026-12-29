@@ -7,7 +7,7 @@
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
     <style>
         body {
             margin: 0;
@@ -67,13 +67,13 @@
     </style>
 </head>
 <body>
-    <div class="login-container">
+    <form class="login-container" id="login-form" novalidate>
         <h2>TYPE PASSWORD</h2>
-        <input type="password" id="password-input" autofocus autocomplete="current-password">
+        <input type="password" id="password-input" autofocus autocomplete="current-password" aria-label="Password">
         <br>
-        <button type="button" id="login-btn">ENTER</button>
-        <div id="error-msg">INCORRECT PASSWORD</div>
-    </div>
+        <button type="submit" id="login-btn">ENTER</button>
+        <div id="error-msg" role="alert" aria-live="polite">INCORRECT PASSWORD</div>
+    </form>
 
     <script>
         'use strict';
@@ -82,9 +82,9 @@
         const AUTH_SALT     = 'vsn_yngcac_salt_v1:';
         const EXPECTED_HASH = '819e34cd66a7a8fce6ee47516533ede4ebc1f7516faca551b3587a6c32dd8e30';
 
+        const loginForm = document.getElementById('login-form');
         const passInput = document.getElementById('password-input');
         const errorMsg  = document.getElementById('error-msg');
-        const loginBtn  = document.getElementById('login-btn');
 
         // Fallback SHA-256 puro JS per contesti non-HTTPS (es. apertura locale file://)
         function sha256Fallback(str) {
@@ -156,18 +156,31 @@
 
             if (hash === EXPECTED_HASH) {
                 sessionStorage.setItem('vsn_authenticated', EXPECTED_HASH);
-                const redirectUrl = sessionStorage.getItem('vsn_redirect') || 'index.html';
+                const rawRedirect = sessionStorage.getItem('vsn_redirect') || 'index.html';
                 sessionStorage.removeItem('vsn_redirect');
-                window.location.href = redirectUrl;
+                let safeRedirect = 'index.html';
+                try {
+                    const resolved = new URL(rawRedirect, window.location.href);
+                    if (resolved.origin === window.location.origin) {
+                        safeRedirect = resolved.href;
+                    }
+                } catch (_) {}
+                window.location.href = safeRedirect;
             } else {
                 errorMsg.style.visibility = 'visible';
                 passInput.value = '';
+                passInput.focus();
             }
         }
 
-        loginBtn.addEventListener('click', checkPassword);
-        passInput.addEventListener('keydown', e => {
-            if (e.key === 'Enter') checkPassword();
+        loginForm.addEventListener('submit', e => {
+            e.preventDefault();
+            checkPassword();
+        });
+        passInput.addEventListener('input', () => {
+            if (errorMsg.style.visibility === 'visible') {
+                errorMsg.style.visibility = 'hidden';
+            }
         });
     </script>
 </body>

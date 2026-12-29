@@ -15,6 +15,7 @@
     <!-- PWA Meta Tags -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#ffffff">
+    <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
     <meta name="apple-mobile-web-app-title" content="YNGCAC">
@@ -23,7 +24,7 @@
     <link rel="icon" href="favicon.png" type="image/png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;700&display=swap" rel="stylesheet">
     
     <style>
         /* ================================================================
@@ -243,6 +244,9 @@
         .video-wrapper {
             position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center;
         }
+        .video-wrapper.has-error {
+            min-height: 220px; background-color: #000;
+        }
         .custom-play-overlay {
             position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
             width: 60px; height: 60px; background-color: rgba(255, 255, 255, 0.85);
@@ -253,6 +257,36 @@
         .custom-play-overlay:hover { transform: translate(-50%, -50%) scale(1.05); }
         .custom-play-overlay svg { width: 28px; height: 28px; fill: black; margin-left: 5px; pointer-events: none; }
         .custom-play-overlay.hidden { opacity: 0; pointer-events: none; }
+
+        .video-error-overlay {
+            position: absolute; inset: 0;
+            background: rgba(0, 0, 0, 0.86); color: #fff;
+            display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+            z-index: 6; padding: 16px; text-align: center; font-size: 0.82em;
+        }
+        .video-error-overlay.visible { display: flex; }
+        .video-retry-btn {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.88em; font-weight: bold;
+            background: #fff; color: #000; border: none; border-radius: 4px;
+            padding: 7px 14px; cursor: pointer; letter-spacing: 0.5px;
+        }
+        .video-retry-btn:hover { opacity: 0.85; }
+
+        .goycast-controls {
+            width: 90%; max-width: 600px;
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: -45px;
+        }
+        .goycast-count {
+            font-size: 0.85em; color: #666; letter-spacing: 0.5px;
+        }
+        .sort-toggle-btn {
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.8em; font-weight: bold;
+            background: #fff; color: #000; border: 1.5px solid #000; border-radius: 4px;
+            padding: 6px 12px; cursor: pointer; letter-spacing: 0.5px;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+        .sort-toggle-btn:hover { background: #000; color: #fff; }
 
         .carousel-description {
             margin-top: 12px; font-size: 0.9em; color: #555; text-align: center; width: 100%; min-height: 1.2em; 
@@ -283,6 +317,7 @@
         @media (max-width: 600px) {
             .image-gallery { gap: 60px; padding: 10px 10px 40px 10px; }
             .model-item { width: 95%; }
+            .goycast-controls { width: 95%; margin-bottom: -32px; }
             .carousel-slide img, .carousel-slide video, .carousel-slide mux-video { max-height: 400px; }
             .carousel-btn { width: 35px; height: 35px; font-size: 16px; }
             .model-item.unreleased .soon-overlay { top: 200px; font-size: 1.5em; }
@@ -297,7 +332,7 @@
         .lightbox-content { position: relative; width: 100%; height: 100%; display: flex; justify-content: center; align-items: center; }
         #lightbox-img { max-width: 95vw; max-height: 95vh; max-height: 95dvh; object-fit: contain; cursor: zoom-in; transition: transform 0.35s cubic-bezier(0.25, 0.1, 0.25, 1); transform-origin: center center; }
         #lightbox-img.zoomed { cursor: zoom-out; }
-        .close-lightbox { position: absolute; top: 20px; right: 30px; color: white; font-size: 50px; font-weight: bold; cursor: pointer; z-index: 10000; text-shadow: 0 2px 6px rgba(0,0,0,0.5); transition: color 0.2s; line-height: 1; }
+        .close-lightbox { position: absolute; top: 20px; right: 30px; color: white; font-size: 50px; font-weight: bold; cursor: pointer; z-index: 10000; text-shadow: 0 2px 6px rgba(0,0,0,0.5); transition: color 0.2s; line-height: 1; background: none; border: none; padding: 4px 10px; font-family: inherit; }
         .close-lightbox:hover { color: #ccc; }
         @media (max-width: 600px) { .close-lightbox { top: 15px; right: 20px; font-size: 40px; } }
 
@@ -347,7 +382,9 @@
             overscroll-behavior: contain; touch-action: pan-x;
         }
         #player-expanded.active { top: 0; visibility: visible; transition: top 0.4s cubic-bezier(0.4, 0, 0.2, 1), visibility 0s linear 0s; }
-        #close-expanded-btn { position: absolute; top: 20px; left: 20px; font-size: 1.5em; background: none; border: none; cursor: pointer; z-index: 1002; color: #555; font-weight: bold; }
+        #close-expanded-btn { position: absolute; top: 18px; left: 18px; background: none; border: none; cursor: pointer; z-index: 1002; color: #444; padding: 10px; display: inline-flex; align-items: center; justify-content: center; }
+        #close-expanded-btn:hover { color: #000; }
+        #close-expanded-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
         
         .expanded-content { display: flex; flex-direction: column; align-items: center; text-align: center; width: 90%; max-width: 350px; }
         #expanded-album-cover { width: 80vw; height: 80vw; max-width: 300px; max-height: 300px; object-fit: cover; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.2); margin-bottom: 20px; transition: all 0.3s ease; }
@@ -355,7 +392,8 @@
         #expanded-track-title { font-size: 1em; color: #333; margin-bottom: 20px; }
         
         .controls { display: flex; align-items: center; justify-content: center; gap: 15px; margin-bottom: 10px; width: 100%; position: relative; }
-        .controls button { padding: 15px 30px; border: none; background-color: transparent; font-size: 1.5em; outline: none; box-shadow: none; cursor: pointer; border-radius: 3px; }
+        .controls button { padding: 14px 26px; border: none; background-color: transparent; font-size: 1.5em; color: black; outline: none; box-shadow: none; cursor: pointer; border-radius: 3px; display: inline-flex; align-items: center; justify-content: center; }
+        .controls .skip-btn svg { width: 1em; height: 1em; fill: currentColor; display: block; }
         
         .progress-bar {
             width: 100%; margin-top: 5px; -webkit-appearance: none; appearance: none;
@@ -600,8 +638,8 @@
          ================================================================ -->
     
     <!-- Lightbox (Zoom Immagini) -->
-    <div id="image-lightbox" class="lightbox">
-        <span class="close-lightbox" id="close-lightbox">&times;</span>
+    <div id="image-lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Anteprima immagine">
+        <button type="button" class="close-lightbox" id="close-lightbox" aria-label="Chiudi immagine">&times;</button>
         <div class="lightbox-content">
             <img id="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Zoom Immagine">
         </div>
@@ -609,8 +647,8 @@
 
     <!-- SND Tracklist Modal -->
     <div id="modal-backdrop"></div>
-    <div id="tracklist-modal">
-        <button id="close-tracklist-btn">&times;</button>
+    <div id="tracklist-modal" role="dialog" aria-modal="true" aria-label="Tracklist album">
+        <button type="button" id="close-tracklist-btn" aria-label="Chiudi tracklist">&times;</button>
         <div id="tracklist-content"></div>
     </div>
     
@@ -625,11 +663,13 @@
                     <span id="bar-album-title"></span>
                 </div>
             </div>
-            <button id="bar-play-pause-btn" class="play-pause-btn" aria-label="Play/Pausa"></button>
+            <button type="button" id="bar-play-pause-btn" class="play-pause-btn" aria-label="Play/Pausa"></button>
         </div>
     
-        <div id="player-expanded">
-            <button id="close-expanded-btn" aria-label="Chiudi player">▼</button>
+        <div id="player-expanded" role="dialog" aria-modal="true" aria-label="Player audio">
+            <button type="button" id="close-expanded-btn" aria-label="Chiudi player">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
             <div class="expanded-content">
                 <!-- Mini Header visibile in modalità Testi Sincronizzati -->
                 <div id="lyrics-mini-header" title="Torna alla copertina">
@@ -649,16 +689,20 @@
                 <!-- Contenitore Testi Sincronizzati -->
                 <div id="lyrics-scroll-container"></div>
 
-                <input type="range" id="global-progress-bar" class="progress-bar" value="0" step="0.01">
+                <input type="range" id="global-progress-bar" class="progress-bar" value="0" step="0.01" aria-label="Avanzamento brano">
                 <div class="time-container">
                     <span id="global-current-time">0:00</span>
                     <span id="global-duration">0:00</span>
                 </div>
                 
                 <div class="controls">
-                    <button class="skip-btn" id="global-prev-btn" aria-label="Traccia precedente">⏮</button>
-                    <button id="global-play-pause-btn" class="play-pause-btn" aria-label="Play/Pausa"></button>
-                    <button class="skip-btn" id="global-next-btn" aria-label="Traccia successiva">⏭</button>
+                    <button type="button" class="skip-btn" id="global-prev-btn" aria-label="Traccia precedente">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="6" width="2.4" height="12"></rect><polygon points="19,6 19,18 9,12"></polygon></svg>
+                    </button>
+                    <button type="button" id="global-play-pause-btn" class="play-pause-btn" aria-label="Play/Pausa"></button>
+                    <button type="button" class="skip-btn" id="global-next-btn" aria-label="Traccia successiva">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="5,6 5,18 15,12"></polygon><rect x="16.6" y="6" width="2.4" height="12"></rect></svg>
+                    </button>
                 </div>
                 <button type="button" id="lyrics-toggle-btn" aria-label="Mostra/Nascondi Testo">[TXT]</button>
             </div>
@@ -681,8 +725,30 @@
         const EMPTY_IMG = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
 
         function formatTime(s) {
-            const m = Math.floor(s / 60);
-            return m + ':' + Math.floor(s % 60).toString().padStart(2, '0');
+            const safe = isFinite(s) && s > 0 ? s : 0;
+            const m = Math.floor(safe / 60);
+            return m + ':' + Math.floor(safe % 60).toString().padStart(2, '0');
+        }
+
+        function resolveAbsoluteUrl(rawPath) {
+            if (!rawPath) return '';
+            if (/^https?:\/\//i.test(rawPath)) return rawPath;
+            try {
+                return new URL(rawPath, window.location.href).href;
+            } catch (_) {
+                return rawPath;
+            }
+        }
+
+        function preloadVideoMetadata(media) {
+            if (!media) return;
+            if (media.getAttribute('preload') === 'none') {
+                media.setAttribute('preload', 'metadata');
+                if (media.tagName === 'VIDEO' && media.paused && media.readyState === 0 && !media.poster && !media.dataset.metaLoaded) {
+                    media.dataset.metaLoaded = '1';
+                    media.load();
+                }
+            }
         }
 
         let allAlbums       = [];
@@ -723,11 +789,8 @@
             ? new IntersectionObserver((entries, obs) => {
                 entries.forEach(entry => {
                     if (!entry.isIntersecting) return;
-                    const media = entry.target;
-                    if (media.getAttribute('preload') === 'none') {
-                        media.setAttribute('preload', 'metadata');
-                    }
-                    obs.unobserve(media);
+                    preloadVideoMetadata(entry.target);
+                    obs.unobserve(entry.target);
                 });
             }, { rootMargin: '250px 0px' })
             : null;
@@ -740,24 +803,30 @@
                 const slide = media.closest('.carousel-slide');
                 if (!slide || !slide.previousElementSibling) {
                     if (mediaObserver) mediaObserver.observe(media);
-                    else media.setAttribute('preload', 'metadata');
+                    else preloadVideoMetadata(media);
                 }
             });
         }
 
         // ==========================================
-        // SPA ROUTING
+        // SPA ROUTING (Con memoria scroll per tab)
         // ==========================================
         const ALL_PAGES = ['snd', 'art', 'goycast'];
+        const tabScrollPositions = { snd: 0, art: 0, goycast: 0 };
+        let goycastNewestFirst = true;
         let currentPage = null;
         let dataLoaded = false;
         const renderedPages = { snd: false, art: false, goycast: false };
 
         function navigateTo(page, pushHistory = true) {
             if (!ALL_PAGES.includes(page)) page = 'snd';
-            if (page === currentPage) return;
+            if (page === currentPage) {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
             
             if (currentPage) {
+                tabScrollPositions[currentPage] = window.scrollY || document.documentElement.scrollTop || 0;
                 document.getElementById('page-' + currentPage).classList.remove('active');
             }
             
@@ -772,7 +841,8 @@
             if (pushHistory) {
                 history.pushState({ page }, '', '#' + page);
             }
-            window.scrollTo(0, 0);
+            const savedY = tabScrollPositions[page] || 0;
+            requestAnimationFrame(() => window.scrollTo(0, savedY));
 
             document.querySelectorAll('video, mux-video').forEach(video => video.pause());
             observePageMedia(page);
@@ -1048,12 +1118,28 @@
             }
         }
 
+        function syncPlayPauseUI(playing) {
+            isPlaying = playing;
+            const icon = playing ? PAUSE_SVG : PLAY_SVG;
+            barPlayPauseBtn.innerHTML = icon;
+            globalPlayPauseBtn.innerHTML = icon;
+            if ('mediaSession' in navigator) {
+                navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
+            }
+            updatePlayerRafState();
+            updateMediaSessionPosition();
+        }
+
+        globalAudio.addEventListener('play', () => syncPlayPauseUI(true));
+        globalAudio.addEventListener('pause', () => syncPlayPauseUI(false));
+        globalAudio.addEventListener('error', () => syncPlayPauseUI(false));
+
         globalAudio.addEventListener('loadedmetadata', () => {
             globalDuration.textContent = formatTime(globalAudio.duration || 0);
             updateMediaSessionPosition();
         });
 
-        function loadTrack(albumIndex, trackIndex) {
+        function loadTrack(albumIndex, trackIndex, autoPlay = false) {
             const album = allAlbums[albumIndex];
             if (!album || !album.tracks || !album.tracks[trackIndex]) return;
             currentAlbumIndex = albumIndex;
@@ -1098,51 +1184,53 @@
             globalDuration.textContent = '0:00';
 
             if ('mediaSession' in navigator) {
-                const mimeType = album.albumCover.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg';
+                const absArtworkUrl = resolveAbsoluteUrl(album.albumCover);
+                const lowerCover = album.albumCover.toLowerCase();
+                const mimeType = lowerCover.endsWith('.png')
+                    ? 'image/png'
+                    : (lowerCover.endsWith('.webp') ? 'image/webp' : 'image/jpeg');
                 navigator.mediaSession.metadata = new MediaMetadata({
                     title: track.title,
                     artist: album.artists || 'YNGCAC',
                     album: album.albumTitle,
-                    artwork: [{ src: album.albumCover, type: mimeType }]
+                    artwork: [{ src: absArtworkUrl, type: mimeType }]
                 });
             }
             
-            if (isPlaying) playAudio();
+            if (autoPlay) playAudio();
         }
 
         function playAudio() {
             document.querySelectorAll('video, mux-video').forEach(v => v.pause());
-            globalAudio.play().catch(() => {});
-            isPlaying = true;
-            barPlayPauseBtn.innerHTML = PAUSE_SVG;
-            globalPlayPauseBtn.innerHTML = PAUSE_SVG;
-            updatePlayerRafState();
-            updateMediaSessionPosition();
+            const playPromise = globalAudio.play();
+            if (playPromise && typeof playPromise.catch === 'function') {
+                playPromise.catch(() => syncPlayPauseUI(false));
+            }
         }
 
         function pauseAudio() {
             globalAudio.pause();
-            isPlaying = false;
-            barPlayPauseBtn.innerHTML = PLAY_SVG;
-            globalPlayPauseBtn.innerHTML = PLAY_SVG;
-            updatePlayerRafState();
-            updateMediaSessionPosition();
         }
 
-        function togglePlayPause() { isPlaying ? pauseAudio() : playAudio(); }
+        function togglePlayPause() {
+            if (!globalAudio.src) return;
+            globalAudio.paused ? playAudio() : pauseAudio();
+        }
 
-        function playNextTrack() {
+        function playNextTrack(forcePlay = false) {
             const currentAlbum = allAlbums[currentAlbumIndex];
             if (!currentAlbum || !currentAlbum.tracks.length) return;
+            const shouldPlay = forcePlay || isPlaying || !globalAudio.paused;
             currentTrackIndex = (currentTrackIndex + 1) % currentAlbum.tracks.length;
-            loadTrack(currentAlbumIndex, currentTrackIndex);
+            loadTrack(currentAlbumIndex, currentTrackIndex, shouldPlay);
         }
 
-        function playPrevTrack() {
+        function playPrevTrack(forcePlay = false) {
             const currentAlbum = allAlbums[currentAlbumIndex];
             if (!currentAlbum || !currentAlbum.tracks.length) return;
+            const shouldPlay = forcePlay || isPlaying || !globalAudio.paused;
             currentTrackIndex = (currentTrackIndex - 1 + currentAlbum.tracks.length) % currentAlbum.tracks.length;
-            loadTrack(currentAlbumIndex, currentTrackIndex);
+            loadTrack(currentAlbumIndex, currentTrackIndex, shouldPlay);
         }
 
         globalAudio.addEventListener('timeupdate', () => {
@@ -1171,12 +1259,12 @@
             updateMediaSessionPosition();
         });
         
-        globalAudio.addEventListener('ended', playNextTrack);
+        globalAudio.addEventListener('ended', () => playNextTrack(true));
         
         barPlayPauseBtn.addEventListener('click', togglePlayPause);
         globalPlayPauseBtn.addEventListener('click', togglePlayPause);
-        document.getElementById('global-next-btn').addEventListener('click', playNextTrack);
-        document.getElementById('global-prev-btn').addEventListener('click', playPrevTrack);
+        document.getElementById('global-next-btn').addEventListener('click', () => playNextTrack(false));
+        document.getElementById('global-prev-btn').addEventListener('click', () => playPrevTrack(false));
 
         document.getElementById('open-expanded-player').addEventListener('click', () => {
             playerExpanded.classList.add('active');
@@ -1238,8 +1326,8 @@
         if ('mediaSession' in navigator) {
             navigator.mediaSession.setActionHandler('play', playAudio);
             navigator.mediaSession.setActionHandler('pause', pauseAudio);
-            navigator.mediaSession.setActionHandler('previoustrack', playPrevTrack);
-            navigator.mediaSession.setActionHandler('nexttrack', playNextTrack);
+            navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack(false));
+            navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack(false));
             try {
                 navigator.mediaSession.setActionHandler('seekto', details => {
                     if (details.fastSeek && 'fastSeek' in globalAudio) {
@@ -1330,8 +1418,7 @@
                     updatePlayerRafState();
                     return;
                 }
-                loadTrack(aIdx, tIdx);
-                playAudio();
+                loadTrack(aIdx, tIdx, true);
                 closeTracklistModal(); 
             }
         });
@@ -1351,7 +1438,7 @@
             }
             const media = slideEl.querySelector('video[preload="none"], mux-video[preload="none"]');
             if (media) {
-                media.setAttribute('preload', 'metadata');
+                preloadVideoMetadata(media);
             }
         }
 
@@ -1447,11 +1534,48 @@
                     return;
                 }
 
+                const sortBtn = e.target.closest('#goycast-sort-btn');
+                if (sortBtn) {
+                    galleryEl.querySelectorAll('video, mux-video').forEach(v => v.pause());
+                    goycastNewestFirst = !goycastNewestFirst;
+                    renderGoycastSection();
+                    observePageMedia('goycast');
+                    return;
+                }
+
+                const retryBtn = e.target.closest('.video-retry-btn');
+                if (retryBtn) {
+                    const wrapper = retryBtn.closest('.video-wrapper');
+                    const errOverlay = wrapper ? wrapper.querySelector('.video-error-overlay') : null;
+                    const playOverlayEl = wrapper ? wrapper.querySelector('.custom-play-overlay') : null;
+                    const video = wrapper ? wrapper.querySelector('video, mux-video') : null;
+                    if (errOverlay) errOverlay.classList.remove('visible');
+                    if (wrapper) wrapper.classList.remove('has-error');
+                    if (video) {
+                        if (typeof video.load === 'function') video.load();
+                        const p = video.play();
+                        if (p && typeof p.catch === 'function') {
+                            p.catch(() => {
+                                if (video.error || video.networkState === 3) {
+                                    if (wrapper) wrapper.classList.add('has-error');
+                                    if (errOverlay) errOverlay.classList.add('visible');
+                                } else if (playOverlayEl) {
+                                    playOverlayEl.classList.remove('hidden');
+                                }
+                            });
+                        }
+                    }
+                    return;
+                }
+
                 const playOverlay = e.target.closest('.custom-play-overlay');
                 if (playOverlay) {
                     const wrapper = playOverlay.closest('.video-wrapper');
                     const video = wrapper ? wrapper.querySelector('video, mux-video') : null;
-                    if (video) video.play();
+                    if (video) {
+                        const p = video.play();
+                        if (p && typeof p.catch === 'function') p.catch(() => {});
+                    }
                     return;
                 }
 
@@ -1515,6 +1639,7 @@
                 wrapper.className = 'video-wrapper';
 
                 let videoEl;
+                let sourceEl = null;
                 if (slide.type === 'video') {
                     videoEl = document.createElement('video');
                     videoEl.controls = true;
@@ -1538,10 +1663,10 @@
                         ? rawSrc + '#t=0.001'
                         : rawSrc;
 
-                    const source = document.createElement('source');
-                    source.src = finalSrc;
-                    source.type = mimeType;
-                    videoEl.appendChild(source);
+                    sourceEl = document.createElement('source');
+                    sourceEl.src = finalSrc;
+                    sourceEl.type = mimeType;
+                    videoEl.appendChild(sourceEl);
                 } else {
                     videoEl = document.createElement('mux-video');
                     videoEl.setAttribute('controls', '');
@@ -1554,20 +1679,43 @@
                 overlay.className = 'custom-play-overlay';
                 overlay.innerHTML = PLAY_SVG;
 
+                const errorOverlay = document.createElement('div');
+                errorOverlay.className = 'video-error-overlay';
+                errorOverlay.innerHTML = '<span>VIDEO NON DISPONIBILE</span><button type="button" class="video-retry-btn">RIPROVA</button>';
+
                 if (!isUnreleased) {
-                    videoEl.addEventListener('play', () => {
+                    const showVideoError = () => {
                         overlay.classList.add('hidden');
-                        if (isPlaying) pauseAudio();
+                        wrapper.classList.add('has-error');
+                        errorOverlay.classList.add('visible');
+                    };
+                    if (sourceEl) sourceEl.addEventListener('error', showVideoError);
+                    videoEl.addEventListener('error', showVideoError);
+                    videoEl.addEventListener('loadeddata', () => {
+                        wrapper.classList.remove('has-error');
+                        errorOverlay.classList.remove('visible');
+                        if (videoEl.paused) overlay.classList.remove('hidden');
+                    });
+                    videoEl.addEventListener('play', () => {
+                        wrapper.classList.remove('has-error');
+                        errorOverlay.classList.remove('visible');
+                        overlay.classList.add('hidden');
+                        if (!globalAudio.paused) pauseAudio();
                         document.querySelectorAll('video, mux-video').forEach(other => {
                             if (other !== videoEl && !other.paused) other.pause();
                         });
                     });
-                    videoEl.addEventListener('pause', () => overlay.classList.remove('hidden'));
+                    videoEl.addEventListener('pause', () => {
+                        if (!errorOverlay.classList.contains('visible')) {
+                            overlay.classList.remove('hidden');
+                        }
+                    });
                     videoEl.addEventListener('ended', () => overlay.classList.remove('hidden'));
                 }
 
                 wrapper.appendChild(videoEl);
                 wrapper.appendChild(overlay);
+                wrapper.appendChild(errorOverlay);
                 slideDiv.appendChild(wrapper);
             }
             return slideDiv;
@@ -1657,14 +1805,18 @@
 
                     if (totalSlides > 1) {
                         const prevBtn = document.createElement('button');
+                        prevBtn.type = 'button';
                         prevBtn.className = 'carousel-btn prev';
                         prevBtn.innerHTML = '&#10094;';
+                        prevBtn.setAttribute('aria-label', 'Slide precedente');
                         prevBtn.dataset.carouselId = cId;
                         prevBtn.dataset.dir = '-1';
 
                         const nextBtn = document.createElement('button');
+                        nextBtn.type = 'button';
                         nextBtn.className = 'carousel-btn next';
                         nextBtn.innerHTML = '&#10095;';
+                        nextBtn.setAttribute('aria-label', 'Slide successiva');
                         nextBtn.dataset.carouselId = cId;
                         nextBtn.dataset.dir = '1';
 
@@ -1716,7 +1868,31 @@
             const goycastGallery = document.getElementById('goycast-gallery');
             const goyFragment = document.createDocumentFragment();
 
-            goycastEpisodes.forEach(ep => {
+            if (goycastEpisodes.length > 0) {
+                const controlsBar = document.createElement('div');
+                controlsBar.className = 'goycast-controls';
+
+                const countSpan = document.createElement('span');
+                countSpan.className = 'goycast-count';
+                countSpan.textContent = `[${goycastEpisodes.length} ${goycastEpisodes.length === 1 ? 'EPISODE' : 'EPISODES'}]`;
+
+                const sortBtn = document.createElement('button');
+                sortBtn.type = 'button';
+                sortBtn.id = 'goycast-sort-btn';
+                sortBtn.className = 'sort-toggle-btn';
+                sortBtn.textContent = goycastNewestFirst ? 'NEWEST ↓' : 'OLDEST ↑';
+                sortBtn.setAttribute('aria-label', 'Cambia ordine episodi');
+
+                controlsBar.appendChild(countSpan);
+                controlsBar.appendChild(sortBtn);
+                goyFragment.appendChild(controlsBar);
+            }
+
+            const orderedEpisodes = goycastNewestFirst
+                ? [...goycastEpisodes].reverse()
+                : [...goycastEpisodes];
+
+            orderedEpisodes.forEach(ep => {
                 const item = document.createElement('div');
                 item.className = 'model-item';
 
@@ -1744,7 +1920,7 @@
 
                 const descP = document.createElement('p');
                 descP.className = 'carousel-description';
-                descP.textContent = ep.date || '';
+                descP.textContent = (ep.date || '').trim();
                 cContainer.appendChild(descP);
 
                 item.appendChild(cContainer);
@@ -1814,7 +1990,7 @@
         });
 
         // Fallback compatto (usato SOLO se fetch('./data.json') fallisce, es. apertura locale file://)
-        const FALLBACK_SITE_DATA = {"snd":[{"albumTitle":"FART MUSIC","albumCover":"album.jpg","tracks":[{"title":"CAVALLI","src":"MUSICA/FartMusic/CAVALLI.mp3"},{"title":"BERGHAIN","src":"MUSICA/FartMusic/BERGHAIN.mp3"},{"title":"NINTENDO SWITCH","src":"MUSICA/FartMusic/NINTENDO SWITCH.mp3"},{"title":"AHAHAHAH","src":"MUSICA/FartMusic/AHAHAHAH.mp3"},{"title":"OUTRO","src":"MUSICA/FartMusic/OUTRO.mp3"}]},{"albumTitle":"BLACKSTONE FREESTYLE","albumCover":"album6.jpg","artists":"Juanky, Zodiak, Yung CAC, VSN","isSingle":true,"tracks":[{"title":"BLACKSTONE FREESTYLE","src":"MUSICA/BLACKSTONE FREESTYLE.mp3"}]},{"albumTitle":"BAG CHASERS","albumCover":"album7.png","artists":"Juanky, Zodiak, Yung CAC","isSingle":true,"tracks":[{"title":"BAG CHASERS","src":"MUSICA/BAG CHASERS.mp3"}]},{"albumTitle":"FUFI","albumCover":"album8.png","artists":"Yung CAC, VSN","isSingle":true,"tracks":[{"title":"FUFI","src":"MUSICA/FUFI.mp3","lrc":"[00:14.75] Fanculo il commercialista\n[00:17.17] Non ho bisogno del commercialista\n[00:20.34] Non pago le tasse in Italia non ne ho bisogno\n[00:23.12] Non pago le tasse in Italia non ne ho bisogno\n[00:25.82] Vado in Brasile pago le tasse in Brasile perchè  ne ho bisogno\n[00:29.50] Ho bisogno cucaracha\n[00:32.12] Ho bisogno di quell'iguana\n[00:34.16] Ah\n[00:35.00] Non pago le tasse in Italia non ne ho bisogno\n[00:37.91] Oggi è arrivata un'altra raccomandata non ne ho bisogno\n[00:45.53] Questa argentina l'ho trovata per strada\n[00:49.53] La raccomandata non l'ho trovata per strada\n[00:53.08] Mi è arrivata a casa\n[00:54.94] Come ad Ale Della Giusta mi sono entrati in casa\n[00:59.41] Lei vuole entrare nella Dacia\n[01:01.97] E' troppo grassa e si è cappottata\n[01:06.59] La scopo in bagno\n[01:08.41] Non me ne pento\n[01:10.31] Son G Mineiro\n[01:11.96] Son tutto negro\n[01:13.75] La baby vuole il mio cazzo ma non lo avrà\n[01:17.51] Lei è una chiwawa\n[01:19.26] Fa arf arf arf\n[01:21.21] Fa arf arf arf\n[01:23.12] Lei sul mio cazzo\n[01:24.81] Fa arf arf arf\n[01:27.63] Questa chiwawa la chiamo FUFI\n[01:30.25] Vieni qua FUFI\n[01:31.99] Vieni qua FUFI\n[01:35.96] Vieni qua FUFI\n[01:37.63] Fammi mangiare la figa FUFI\n[01:39.88] Fammela mangiare FUFI, FUFI, FUFI\n[01:43.35] Mangio fufu come gli africani\n[01:45.85] Uwufufu sul tuo culo perchè voglio mangiare la tua gattina\n[01:50.54] Vieni dammi la tua gattina FUFI, FUFI\n[01:54.29] Ti metto le mutande di Yeezy Kitten\n[01:57.69] Compro le Yeezy kitten alle mie puttane\n[02:01.26] Le puttane all'UniBo voglion le Yeezy Kitten\n[02:04.92] Kitten, kitten, voglio mangiare la tua kitten\n[02:13.31] E' finita\n[02:15.52] Porcodio!"}]},{"albumTitle":"MORAN","albumCover":"album9.png","artists":"Yung CAC, VSN","isSingle":true,"tracks":[{"title":"MORAN","src":"MUSICA/MORAN.mp3"}]},{"albumTitle":"B4SM","albumCover":"cover b4sp.png","tracks":[{"title":"SALTO LEZIONE","src":"MUSICA/SALTO LEZIONE.mp3"},{"title":"NIENTE COME TE","src":"MUSICA/NIENTE COME TE.mp3"},{"title":"SONRI6","src":"MUSICA/SONRI6.mp3"}],"artists":"Yung CAC, VSN"},{"albumTitle":"PAM (THE EP)","albumCover":"pam ep.png","tracks":[{"title":"WHY ALWAYS ME 2","src":"MUSICA/why always me.mp3"},{"title":"COCCOLE","src":"MUSICA/COCCOLE.mp3"},{"title":"CIAO (FROCI DAL CENTRO)","src":"MUSICA/CIAO_FROCI_DAL_CENTRO.mp3"},{"title":"LABUBU","src":"MUSICA/LABUBU.mp3"}],"artists":"Yung CAC, Zodiak, Juanky, VSN"},{"albumTitle":"STUPRO MUSICA 2","albumCover":"album2.jpg","unreleased":true,"tracks":[{"title":"JEWS HANDS","src":"MUSICA/1.1JEWSHANDS.mp3"},{"title":"ANGEL","src":"MUSICA/1.2ANGEL.mp3"},{"title":"BLIND","src":"MUSICA/1.3BLIND.mp3"},{"title":"BARK","src":"MUSICA/1.4BARK.mp3"},{"title":"GHOST","src":"MUSICA/1.5GHOST.mp3"},{"title":"FLY","src":"MUSICA/1.6FLY.mp3"},{"title":"MARIA","src":"MUSICA/1.7MARIA.mp3"},{"title":"POPE","src":"MUSICA/1.8POPE.mp3"}]},{"albumTitle":"VULTURES 4","albumCover":"album3.jpg","unreleased":true,"tracks":[{"title":"OH MY","src":"MUSICA/1.1.1OH MY.mp3"},{"title":"BELL","src":"MUSICA/1.2.2BELL.mp3"},{"title":"HEAVEN","src":"MUSICA/1.3.3HEAVEN.mp3"},{"title":"ZZ","src":"MUSICA/1.4.4ZZ.mp3"},{"title":"RISE","src":"MUSICA/1.5.5RISE.mp3"},{"title":"OHH","src":"MUSICA/1.6.6OHH.mp3"},{"title":"LAUNDRY","src":"MUSICA/1.7.7LAUNDRY.mp3"},{"title":"END","src":"MUSICA/1.8.8END.mp3"}]},{"albumTitle":"CHISSA' COSA DIREBBE FREUD","albumCover":"album4.jpg","unreleased":true,"tracks":[{"title":"WHISPERS","src":"MUSICA/1.1.1.1WHISPERS.mp3"},{"title":"HONEY LIGHT","src":"MUSICA/1.2.2.2HONEYLIGHT.mp3"},{"title":"BETWEEN SHADOWS","src":"MUSICA/1.3.3.3BETWEEN SHADOWS.mp3"},{"title":"FIELDS","src":"MUSICA/1.4.4.4FIELDS.mp3"},{"title":"GOLDEN HUNGER","src":"MUSICA/1.5.5.5GOLDEN HUNGER.mp3"},{"title":"WHERE THE SKY MELTS","src":"MUSICA/1.6.6.6WHERE THE SKY MELTS.mp3"},{"title":"LANTERN","src":"MUSICA/1.7.7.7LANTERN.mp3"},{"title":"THE HOURS THAT FLOW","src":"MUSICA/1.8.8.8THE HOURS THAT FLOW.mp3"}]},{"albumTitle":"ANCHE GLI EROI SI FANNO DI CRACK","albumCover":"album5.jpg","unreleased":true,"tracks":[{"title":"CONCRETE","src":"MUSICA/1.1.1.1.1CONCRETE.mp3"},{"title":"PARTICLES","src":"MUSICA/1.2.2.2.2PARTICLES.mp3"},{"title":"TRACE","src":"MUSICA/1.3.3.3.3TRACE.mp3"},{"title":"LURK","src":"MUSICA/1.4.4.4.4LURK.mp3"},{"title":"BREATHE","src":"MUSICA/1.5.5.5.5BREATHE.mp3"},{"title":"GRID","src":"MUSICA/1.6.6.6.6GRID.mp3"},{"title":"GEAR","src":"MUSICA/1.7.7.7.7GEAR.mp3"},{"title":"NOISE","src":"MUSICA/1.8.8.8.8NOISE.mp3"}]}],"art":[{"title":"FART MUSIC","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_1.png","desc":"Cover FART MUSIC"},{"type":"image","src":"IMMAGINE/Back_1.png","desc":"Back cover FART MUSIC"}],"documentaries":[{"type":"mux","playbackId":"2VDeq4ZEBdrNdvcJoZMNX16xg4xAzhZpekzbyZ02w34k","desc":"FART MUSIC DOCUMENTARY"}]},{"title":"BLACKSTONE FREESTYLE","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_6.jpg","desc":"Cover BLACKSTONE FREESTYLE"},{"type":"image","src":"IMMAGINE/bf01.jpg","desc":"WE ARE HISTORY"}],"documentaries":[{"type":"mux","playbackId":"u3hjsd5RA01nMH029b6JOb17hTTpnOTD98W9K601VtI2QA","desc":"BLACKSTONE FREESTYLE DOCUMENTARY"}]},{"title":"BAG CHASERS","unreleased":false,"initialDesc":"BAG CHASERS COVER","slides":[{"type":"image","src":"IMMAGINE/BAGCHASERS/Front_7.png","desc":"Cover BAG CHASERS"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_01.jpg","desc":"JUANKY TOON SIGN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_02.jpg","desc":"VSN TOON SIGN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_03.jpg","desc":"KFC YUNG CAC & JUANKY"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_04.jpg","desc":"KFC JUANKY"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_05.jpg","desc":"KFC ZODIAK & VSN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_06.jpg","desc":"GREEDY SUL POLLO"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_07.jpg","desc":"JUANKY X STEF5K"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_09.jpg","desc":"ZODIAK X STEF5K"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_08.jpg","desc":"VSN DIETRO LA CAMERA"},{"type":"video","src":"IMMAGINE/BAGCHASERS/BC_10.mp4","desc":"LOST"},{"type":"video","src":"IMMAGINE/BAGCHASERS/BC_11.mp4","desc":"JUANKY ESCLUSO PERCHE' NERO"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_12.jpg","desc":"THE CHAIN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_13.jpg","desc":"ZODIAK X WICKIBOI"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_14.jpg","desc":"JUANKY X WICKIBOI"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_15.jpg","desc":"SQUAD"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_16.jpg","desc":"LARPER"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_17.jpg","desc":"LARPER PT.2"},{"type":"video","src":"IMMAGINE/BAGCHASERS/BC_18.mp4","desc":"LARPER PT.3"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_19.jpg","desc":"OBAMA"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_20.jpg","desc":"STUDIO (PARK)"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_21.jpg","desc":"FOCUSRITE"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_22.jpg","desc":"THE STUDIO"}],"documentaries":[]},{"title":"FUFI","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_8.png","desc":"FUFI COVER"},{"type":"image","src":"IMMAGINE/Back_8.jpg","desc":"THE STUDIO - MICROPHONE UPGRADE + SWISS GO"}],"documentaries":[]},{"title":"MORAN","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_9.png","desc":"MORAN COVER"}],"documentaries":[]},{"title":"B4SM","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/cover b4sp.png","desc":"B4SM COVER"}],"documentaries":[]},{"title":"STUPRO MUSICA 2","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_2.jpg","desc":"Cover STUPRO MUSICA 2"},{"type":"image","src":"IMMAGINE/Back_2.png","desc":"Back cover STUPRO MUSICA 2"}],"documentaries":[{"type":"video","src":"VIDEO/PISCIO (esperienza ufficiale).mp4","desc":"PISCIO (esperienza ufficiale)"}]},{"title":"VULTURES 4","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_3.png","desc":"Cover VULTURES 4"},{"type":"image","src":"IMMAGINE/Back_3.png","desc":"Back cover VULTURES 4"}],"documentaries":[]},{"title":"CHISSA' COSA DIREBBE FREUD","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_4.png","desc":"Cover CHISSA' COSA DIREBBE FREUD"},{"type":"image","src":"IMMAGINE/Back_4.png","desc":"Back cover CHISSA' COSA DIREBBE FREUD"}],"documentaries":[]},{"title":"ANCHE GLI EROI SI FANNO DI CRACK","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_5.png","desc":"Cover ANCHE GLI EROI SI FANNO DI CRACK"},{"type":"image","src":"IMMAGINE/Back_5.png","desc":"Back cover ANCHE GLI EROI SI FANNO DI CRACK"}],"documentaries":[]}],"goycast":[{"title":"EP.0 L'ERBA VOGLIO NON CRESCE MANCO NEL GIARDINO DEL RE","date":"16-05-2026 ","playbackId":"2u9o02QIuGs8wQqpJKvGaxNr00hcHMq6baYCFKMARHsd00"},{"title":"EP.1 LA CAVERNA DI PLATONE","date":"25-06-2026 ","playbackId":"RLgIaAUhfTdbBv7mBEakRTMBS1zsYMhIJK00Kw2p00xvI"},{"title":"EP.1.5 PORTIAMO DA MANGIARE ALLE HOES","date":"28-06-2026 ","playbackId":"iGhDb7ZLHtw01FqVEUbxuM8S4NspOQRXprRbtDoF7f7c"},{"title":"EP.2 ECCO COSA PROVAVANO","date":"11-07-2026 ","playbackId":"s1DR4wEVdjmGmAMau2jtgNUDEgKnpPCAEU00qZzGvk5U"},{"title":"EP.2.5 IL VIAGGIO DI ULISSE","date":"18-07-2026 ","playbackId":"tOJwQ02OvBfccbj2LLvAEE4acHziF016w3i9Kwk7w91Yo"},{"title":"EP.3 RISPETTO PER TAYLOR SWIFT (TAYLOR'S VERSION)","date":"18-07-2026 ","playbackId":"HgqDVYyFsxWiiKTIwpGKLEd02IG9sBwGtlF00PBBEDRmQ"},{"title":"EP.3.5 HA BACIATO IL MICROFONO","date":"01-08-2026 ","playbackId":"scPnepyQ00hjBnK446OWhMxbKau1KEWjhXQRAyAK56gc"},{"title":"EP.4 PROTESTIAMO DA MCDONALD'S","date":"17-10-2026 ","playbackId":"H3ASDsomOVIqQEmGxE00d00BoFwIF101S1BwX931c338rs"}]};
+        const FALLBACK_SITE_DATA = {"snd":[{"albumTitle":"FART MUSIC","albumCover":"album.jpg","artists":"Yung CAC, VSN","tracks":[{"title":"CAVALLI","src":"MUSICA/FartMusic/CAVALLI.mp3"},{"title":"BERGHAIN","src":"MUSICA/FartMusic/BERGHAIN.mp3"},{"title":"NINTENDO SWITCH","src":"MUSICA/FartMusic/NINTENDO SWITCH.mp3"},{"title":"AHAHAHAH","src":"MUSICA/FartMusic/AHAHAHAH.mp3"},{"title":"OUTRO","src":"MUSICA/FartMusic/OUTRO.mp3"}]},{"albumTitle":"BLACKSTONE FREESTYLE","albumCover":"album6.jpg","artists":"Juanky, Zodiak, Yung CAC, VSN","isSingle":true,"tracks":[{"title":"BLACKSTONE FREESTYLE","src":"MUSICA/BLACKSTONE FREESTYLE.mp3"}]},{"albumTitle":"BAG CHASERS","albumCover":"album7.png","artists":"Juanky, Zodiak, Yung CAC","isSingle":true,"tracks":[{"title":"BAG CHASERS","src":"MUSICA/BAG CHASERS.mp3"}]},{"albumTitle":"FUFI","albumCover":"album8.png","artists":"Yung CAC, VSN","isSingle":true,"tracks":[{"title":"FUFI","src":"MUSICA/FUFI.mp3","lrc":"[00:14.75] Fanculo il commercialista\n[00:17.17] Non ho bisogno del commercialista\n[00:20.34] Non pago le tasse in Italia non ne ho bisogno\n[00:23.12] Non pago le tasse in Italia non ne ho bisogno\n[00:25.82] Vado in Brasile pago le tasse in Brasile perchè  ne ho bisogno\n[00:29.50] Ho bisogno della cucaracha\n[00:32.12] Ho bisogno di quell'iguana\n[00:34.16] Ah\n[00:35.00] Non pago le tasse in Italia non ne ho bisogno\n[00:37.91] Oggi è arrivata un'altra raccomandata non ne ho bisogno\n[00:45.53] Questa argentina l'ho trovata per strada\n[00:49.53] La raccomandata non l'ho trovata per strada\n[00:53.08] Mi è arrivata a casa\n[00:54.94] Come ad Ale Della Giusta mi sono entrati in casa\n[00:59.41] Lei vuole entrare nella Dacia\n[01:01.97] E' troppo grassa e si è cappottata\n[01:06.59] La scopo in bagno\n[01:08.41] Non me ne pento\n[01:10.31] Son G Mineiro\n[01:11.96] Son tutto negro\n[01:13.75] La baby vuole il mio cazzo ma non lo avrà\n[01:17.51] Lei è una chiwawa\n[01:19.26] Fa arf arf arf\n[01:21.21] Fa arf arf arf\n[01:23.12] Lei sul mio cazzo\n[01:24.81] Fa arf arf arf\n[01:27.63] Questa chiwawa la chiamo FUFI\n[01:30.25] Vieni qua FUFI\n[01:31.99] Vieni qua FUFI\n[01:35.96] Vieni qua FUFI\n[01:37.63] Fammi mangiare la figa FUFI\n[01:39.88] Fammela mangiare FUFI, FUFI, FUFI\n[01:43.35] Mangio fufu come gli africani\n[01:45.85] Uwufufu sul tuo culo perchè voglio mangiare la tua gattina\n[01:50.54] Vieni dammi la tua gattina FUFI, FUFI\n[01:54.29] Ti metto le mutande di Yeezy Kitten\n[01:57.69] Compro le Yeezy kitten alle mie puttane\n[02:01.26] Le puttane all'UniBo voglion le Yeezy Kitten\n[02:04.92] Kitten, kitten, voglio mangiare la tua kitten\n[02:13.31] E' finita\n[02:15.52] Porcodio!"}]},{"albumTitle":"MORAN","albumCover":"album9.png","artists":"Yung CAC, VSN","isSingle":true,"tracks":[{"title":"MORAN","src":"MUSICA/MORAN.mp3"}]},{"albumTitle":"B4SM","albumCover":"cover b4sp.png","tracks":[{"title":"SALTO LEZIONE","src":"MUSICA/SALTO LEZIONE.mp3"},{"title":"NIENTE COME TE","src":"MUSICA/NIENTE COME TE.mp3"},{"title":"SONRI6","src":"MUSICA/SONRI6.mp3"}],"artists":"Yung CAC, VSN"},{"albumTitle":"PAM (THE EP)","albumCover":"pam ep.png","tracks":[{"title":"WHY ALWAYS ME 2","src":"MUSICA/why always me.mp3"},{"title":"COCCOLE","src":"MUSICA/COCCOLE.mp3"},{"title":"CIAO (FROCI DAL CENTRO)","src":"MUSICA/CIAO_FROCI_DAL_CENTRO.mp3"},{"title":"LABUBU","src":"MUSICA/LABUBU.mp3"}],"artists":"Yung CAC, Zodiak, Juanky, VSN"},{"albumTitle":"STUPRO MUSICA 2","albumCover":"album2.jpg","unreleased":true,"tracks":[{"title":"JEWS HANDS","src":"MUSICA/1.1JEWSHANDS.mp3"},{"title":"ANGEL","src":"MUSICA/1.2ANGEL.mp3"},{"title":"BLIND","src":"MUSICA/1.3BLIND.mp3"},{"title":"BARK","src":"MUSICA/1.4BARK.mp3"},{"title":"GHOST","src":"MUSICA/1.5GHOST.mp3"},{"title":"FLY","src":"MUSICA/1.6FLY.mp3"},{"title":"MARIA","src":"MUSICA/1.7MARIA.mp3"},{"title":"POPE","src":"MUSICA/1.8POPE.mp3"}]},{"albumTitle":"VULTURES 4","albumCover":"album3.jpg","unreleased":true,"tracks":[{"title":"OH MY","src":"MUSICA/1.1.1OH MY.mp3"},{"title":"BELL","src":"MUSICA/1.2.2BELL.mp3"},{"title":"HEAVEN","src":"MUSICA/1.3.3HEAVEN.mp3"},{"title":"ZZ","src":"MUSICA/1.4.4ZZ.mp3"},{"title":"RISE","src":"MUSICA/1.5.5RISE.mp3"},{"title":"OHH","src":"MUSICA/1.6.6OHH.mp3"},{"title":"LAUNDRY","src":"MUSICA/1.7.7LAUNDRY.mp3"},{"title":"END","src":"MUSICA/1.8.8END.mp3"}]},{"albumTitle":"CHISSA' COSA DIREBBE FREUD","albumCover":"album4.jpg","unreleased":true,"tracks":[{"title":"WHISPERS","src":"MUSICA/1.1.1.1WHISPERS.mp3"},{"title":"HONEY LIGHT","src":"MUSICA/1.2.2.2HONEYLIGHT.mp3"},{"title":"BETWEEN SHADOWS","src":"MUSICA/1.3.3.3BETWEEN SHADOWS.mp3"},{"title":"FIELDS","src":"MUSICA/1.4.4.4FIELDS.mp3"},{"title":"GOLDEN HUNGER","src":"MUSICA/1.5.5.5GOLDEN HUNGER.mp3"},{"title":"WHERE THE SKY MELTS","src":"MUSICA/1.6.6.6WHERE THE SKY MELTS.mp3"},{"title":"LANTERN","src":"MUSICA/1.7.7.7LANTERN.mp3"},{"title":"THE HOURS THAT FLOW","src":"MUSICA/1.8.8.8THE HOURS THAT FLOW.mp3"}]},{"albumTitle":"ANCHE GLI EROI SI FANNO DI CRACK","albumCover":"album5.jpg","unreleased":true,"tracks":[{"title":"CONCRETE","src":"MUSICA/1.1.1.1.1CONCRETE.mp3"},{"title":"PARTICLES","src":"MUSICA/1.2.2.2.2PARTICLES.mp3"},{"title":"TRACE","src":"MUSICA/1.3.3.3.3TRACE.mp3"},{"title":"LURK","src":"MUSICA/1.4.4.4.4LURK.mp3"},{"title":"BREATHE","src":"MUSICA/1.5.5.5.5BREATHE.mp3"},{"title":"GRID","src":"MUSICA/1.6.6.6.6GRID.mp3"},{"title":"GEAR","src":"MUSICA/1.7.7.7.7GEAR.mp3"},{"title":"NOISE","src":"MUSICA/1.8.8.8.8NOISE.mp3"}]}],"art":[{"title":"FART MUSIC","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_1.png","desc":"Cover FART MUSIC"},{"type":"image","src":"IMMAGINE/Back_1.png","desc":"Back cover FART MUSIC"}],"documentaries":[{"type":"mux","playbackId":"2VDeq4ZEBdrNdvcJoZMNX16xg4xAzhZpekzbyZ02w34k","desc":"FART MUSIC DOCUMENTARY"}]},{"title":"BLACKSTONE FREESTYLE","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_6.jpg","desc":"Cover BLACKSTONE FREESTYLE"},{"type":"image","src":"IMMAGINE/bf01.jpg","desc":"WE ARE HISTORY"}],"documentaries":[{"type":"mux","playbackId":"u3hjsd5RA01nMH029b6JOb17hTTpnOTD98W9K601VtI2QA","desc":"BLACKSTONE FREESTYLE DOCUMENTARY"}]},{"title":"BAG CHASERS","unreleased":false,"initialDesc":"BAG CHASERS COVER","slides":[{"type":"image","src":"IMMAGINE/BAGCHASERS/Front_7.png","desc":"Cover BAG CHASERS"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_01.jpg","desc":"JUANKY TOON SIGN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_02.jpg","desc":"VSN TOON SIGN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_03.jpg","desc":"KFC YUNG CAC & JUANKY"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_04.jpg","desc":"KFC JUANKY"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_05.jpg","desc":"KFC ZODIAK & VSN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_06.jpg","desc":"GREEDY SUL POLLO"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_07.jpg","desc":"JUANKY X STEF5K"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_09.jpg","desc":"ZODIAK X STEF5K"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_08.jpg","desc":"VSN DIETRO LA CAMERA"},{"type":"video","src":"IMMAGINE/BAGCHASERS/BC_10.mp4","desc":"LOST"},{"type":"video","src":"IMMAGINE/BAGCHASERS/BC_11.mp4","desc":"JUANKY ESCLUSO PERCHE' NERO"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_12.jpg","desc":"THE CHAIN"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_13.jpg","desc":"ZODIAK X WICKIBOI"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_14.jpg","desc":"JUANKY X WICKIBOI"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_15.jpg","desc":"SQUAD"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_16.jpg","desc":"LARPER"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_17.jpg","desc":"LARPER PT.2"},{"type":"video","src":"IMMAGINE/BAGCHASERS/BC_18.mp4","desc":"LARPER PT.3"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_19.jpg","desc":"OBAMA"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_20.jpg","desc":"STUDIO (PARK)"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_21.jpg","desc":"FOCUSRITE"},{"type":"image","src":"IMMAGINE/BAGCHASERS/BC_22.jpg","desc":"THE STUDIO"}],"documentaries":[]},{"title":"FUFI","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_8.png","desc":"FUFI COVER"},{"type":"image","src":"IMMAGINE/Back_8.jpg","desc":"THE STUDIO - MICROPHONE UPGRADE + SWISS GO"}],"documentaries":[]},{"title":"MORAN","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/Front_9.png","desc":"MORAN COVER"}],"documentaries":[]},{"title":"B4SM","unreleased":false,"slides":[{"type":"image","src":"IMMAGINE/cover b4sp.png","desc":"B4SM COVER"}],"documentaries":[]},{"title":"STUPRO MUSICA 2","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_2.jpg","desc":"Cover STUPRO MUSICA 2"},{"type":"image","src":"IMMAGINE/Back_2.png","desc":"Back cover STUPRO MUSICA 2"}],"documentaries":[{"type":"video","src":"VIDEO/PISCIO (esperienza ufficiale).mp4","desc":"PISCIO (esperienza ufficiale)"}]},{"title":"VULTURES 4","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_3.png","desc":"Cover VULTURES 4"},{"type":"image","src":"IMMAGINE/Back_3.png","desc":"Back cover VULTURES 4"}],"documentaries":[]},{"title":"CHISSA' COSA DIREBBE FREUD","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_4.png","desc":"Cover CHISSA' COSA DIREBBE FREUD"},{"type":"image","src":"IMMAGINE/Back_4.png","desc":"Back cover CHISSA' COSA DIREBBE FREUD"}],"documentaries":[]},{"title":"ANCHE GLI EROI SI FANNO DI CRACK","unreleased":true,"slides":[{"type":"image","src":"IMMAGINE/Front_5.png","desc":"Cover ANCHE GLI EROI SI FANNO DI CRACK"},{"type":"image","src":"IMMAGINE/Back_5.png","desc":"Back cover ANCHE GLI EROI SI FANNO DI CRACK"}],"documentaries":[]}],"goycast":[{"title":"EP.0 L'ERBA VOGLIO NON CRESCE MANCO NEL GIARDINO DEL RE","date":"16-05-2026","playbackId":"2u9o02QIuGs8wQqpJKvGaxNr00hcHMq6baYCFKMARHsd00"},{"title":"EP.1 LA CAVERNA DI PLATONE","date":"25-06-2026","playbackId":"RLgIaAUhfTdbBv7mBEakRTMBS1zsYMhIJK00Kw2p00xvI"},{"title":"EP.1.5 PORTIAMO DA MANGIARE ALLE HOES","date":"28-06-2026","playbackId":"iGhDb7ZLHtw01FqVEUbxuM8S4NspOQRXprRbtDoF7f7c"},{"title":"EP.2 ECCO COSA PROVAVANO","date":"11-07-2026","playbackId":"s1DR4wEVdjmGmAMau2jtgNUDEgKnpPCAEU00qZzGvk5U"},{"title":"EP.2.5 IL VIAGGIO DI ULISSE","date":"18-07-2026","playbackId":"tOJwQ02OvBfccbj2LLvAEE4acHziF016w3i9Kwk7w91Yo"},{"title":"EP.3 RISPETTO PER TAYLOR SWIFT (TAYLOR'S VERSION)","date":"18-07-2026","playbackId":"HgqDVYyFsxWiiKTIwpGKLEd02IG9sBwGtlF00PBBEDRmQ"},{"title":"EP.3.5 HA BACIATO IL MICROFONO","date":"01-08-2026","playbackId":"scPnepyQ00hjBnK446OWhMxbKau1KEWjhXQRAyAK56gc"},{"title":"EP.4 PROTESTIAMO DA MCDONALD'S","date":"17-10-2026","playbackId":"H3ASDsomOVIqQEmGxE00d00BoFwIF101S1BwX931c338rs"}]};
 
         // Setup iniziale SPA e caricamento singolo da data.json
         (function initApp() {

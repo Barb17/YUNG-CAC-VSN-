@@ -119,56 +119,6 @@
       "artists": "Yung CAC, Zodiak, Juanky, VSN"
     },
     {
-      "albumTitle": "IL CASTAGNA//FREE EVERYONE",
-      "albumCover": "1000264877.jpg",
-      "tracks": [
-        {
-          "title": "IL CASTAGNA//FREE EVERYONE",
-          "src": "MUSICA/IL_CASTAGNA.mp3"
-        },
-        {
-          "title": "CARA IRINA (TERRIBILE)",
-          "src": "MUSICA/CARA_IRINA.mp3"
-        }
-      ],
-      "artists": "VSN"
-    },
-    {
-      "albumTitle": "WIKIPEDIA TAPE",
-      "albumCover": "wikipedia tape.png",
-      "tracks": [
-        {
-          "title": "CHROMEBOOK",
-          "src": "MUSICA/Chrome_book.mp3"
-        },
-        {
-          "title": "PROJECT P",
-          "src": "MUSICA/Project_p.mp3"
-        },
-        {
-          "title": "PICCOLA PERC",
-          "src": "MUSICA/piccola_perc.mp3"
-        },
-        {
-          "title": "IAN CONNOR",
-          "src": "MUSICA/Ian_connor.mp3"
-        },
-        {
-          "title": "BERGHAIN 2",
-          "src": "MUSICA/Berghain_2.mp3"
-        },
-        {
-          "title": "SIAMO ANDATI PICCOLO ATTIKO",
-          "src": "MUSICA/siamo_andati_piccolo_attiko.mp3"
-        },
-        {
-          "title": "NCS DELLESTATE SANMONTANA",
-          "src": "MUSICA/NCS_DELLESTATE_SANMONTANA.mp3"
-        }
-      ],
-      "artists": "Yung CAC, VSN"
-    },
-    {
       "albumTitle": "STUPRO MUSICA 2",
       "albumCover": "album2.jpg",
       "unreleased": true,
@@ -534,13 +484,7 @@
           "desc": "B4SM COVER"
         }
       ],
-      "documentaries": [
-        {
-          "type": "video",
-          "src": "https://pub-b56d8e16ea1e4e3885ff0a51d35184e1.r2.dev/NIENTE%20COME%20TE%20MV.mp4",
-          "desc": "NIENTE COME TE MV"
-        }
-      ]
+      "documentaries": []
     },
     {
       "title": "STUPRO MUSICA 2",
@@ -620,48 +564,43 @@
   "goycast": [
     {
       "title": "EP.0 L'ERBA VOGLIO NON CRESCE MANCO NEL GIARDINO DEL RE",
-      "date": "16-05-2026 ",
+      "date": "16-05-2026",
       "playbackId": "2u9o02QIuGs8wQqpJKvGaxNr00hcHMq6baYCFKMARHsd00"
     },
     {
       "title": "EP.1 LA CAVERNA DI PLATONE",
-      "date": "25-06-2026 ",
+      "date": "25-06-2026",
       "playbackId": "RLgIaAUhfTdbBv7mBEakRTMBS1zsYMhIJK00Kw2p00xvI"
     },
     {
       "title": "EP.1.5 PORTIAMO DA MANGIARE ALLE HOES",
-      "date": "28-06-2026 ",
+      "date": "28-06-2026",
       "playbackId": "iGhDb7ZLHtw01FqVEUbxuM8S4NspOQRXprRbtDoF7f7c"
     },
     {
       "title": "EP.2 ECCO COSA PROVAVANO",
-      "date": "11-07-2026 ",
+      "date": "11-07-2026",
       "playbackId": "s1DR4wEVdjmGmAMau2jtgNUDEgKnpPCAEU00qZzGvk5U"
     },
     {
       "title": "EP.2.5 IL VIAGGIO DI ULISSE",
-      "date": "18-07-2026 ",
+      "date": "18-07-2026",
       "playbackId": "tOJwQ02OvBfccbj2LLvAEE4acHziF016w3i9Kwk7w91Yo"
     },
     {
       "title": "EP.3 RISPETTO PER TAYLOR SWIFT (TAYLOR'S VERSION)",
-      "date": "18-07-2026 ",
+      "date": "18-07-2026",
       "playbackId": "HgqDVYyFsxWiiKTIwpGKLEd02IG9sBwGtlF00PBBEDRmQ"
     },
     {
       "title": "EP.3.5 HA BACIATO IL MICROFONO",
-      "date": "01-08-2026 ",
+      "date": "01-08-2026",
       "playbackId": "scPnepyQ00hjBnK446OWhMxbKau1KEWjhXQRAyAK56gc"
     },
     {
       "title": "EP.4 PROTESTIAMO DA MCDONALD'S",
-      "date": "17-10-2026 ",
+      "date": "17-10-2026",
       "playbackId": "H3ASDsomOVIqQEmGxE00d00BoFwIF101S1BwX931c338rs"
-    },
-    {
-      "title": "EP.4.5 STIAMO DESIGNER SULLE ROTAIE",
-      "date": "14-11-2026",
-      "videoSrc": "https://pub-b56d8e16ea1e4e3885ff0a51d35184e1.r2.dev/GOYCAST%20EP.%204.5.mp4"
     }
   ]
 }
