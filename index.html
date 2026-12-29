@@ -235,6 +235,9 @@
         .carousel-slide img, .carousel-slide video, .carousel-slide mux-video {
             width: 100%; height: auto; max-height: 500px; object-fit: contain; display: block;
         }
+        .carousel-slide video, .carousel-slide mux-video {
+            background-color: #000;
+        }
         .carousel-slide img { cursor: zoom-in; }
 
         .video-wrapper {
@@ -1518,9 +1521,26 @@
                     videoEl.playsInline = true;
                     videoEl.setAttribute('playsinline', '');
                     videoEl.setAttribute('preload', 'none');
+
+                    const posterUrl = slide.poster || slide.thumbnail || '';
+                    if (posterUrl) {
+                        videoEl.poster = posterUrl;
+                    }
+
+                    const rawSrc = (slide.src || '').trim();
+                    const cleanPath = rawSrc.split('?')[0].split('#')[0].toLowerCase();
+                    const mimeType = cleanPath.endsWith('.webm')
+                        ? 'video/webm'
+                        : (cleanPath.endsWith('.mov') ? 'video/quicktime' : 'video/mp4');
+
+                    // Se non c'è una copertina poster, aggiungi #t=0.001 così iOS/Chrome mostrano il 1° frame anziché lo schermo nero
+                    const finalSrc = (!posterUrl && rawSrc && !rawSrc.includes('#'))
+                        ? rawSrc + '#t=0.001'
+                        : rawSrc;
+
                     const source = document.createElement('source');
-                    source.src = slide.src;
-                    source.type = 'video/mp4';
+                    source.src = finalSrc;
+                    source.type = mimeType;
                     videoEl.appendChild(source);
                 } else {
                     videoEl = document.createElement('mux-video');
@@ -1538,8 +1558,12 @@
                     videoEl.addEventListener('play', () => {
                         overlay.classList.add('hidden');
                         if (isPlaying) pauseAudio();
+                        document.querySelectorAll('video, mux-video').forEach(other => {
+                            if (other !== videoEl && !other.paused) other.pause();
+                        });
                     });
                     videoEl.addEventListener('pause', () => overlay.classList.remove('hidden'));
+                    videoEl.addEventListener('ended', () => overlay.classList.remove('hidden'));
                 }
 
                 wrapper.appendChild(videoEl);
@@ -1707,11 +1731,13 @@
                 const carousel = document.createElement('div');
                 carousel.className = 'carousel';
 
-                const slideType = ep.videoSrc ? 'video' : 'mux';
+                const directVideoUrl = ep.videoSrc || ep.src || '';
+                const slideType = directVideoUrl ? 'video' : 'mux';
                 carousel.appendChild(createSlideElement({
                     type: slideType,
-                    src: ep.videoSrc || ep.playbackId,
-                    playbackId: ep.playbackId
+                    src: directVideoUrl || ep.playbackId,
+                    playbackId: ep.playbackId,
+                    poster: ep.poster || ep.thumbnail || ''
                 }, 0, 1, false));
 
                 cContainer.appendChild(carousel);
@@ -1741,10 +1767,15 @@
         function ensurePageRendered(page) {
             if (page === 'snd' && !renderedPages.snd) renderSndSection();
             else if (page === 'art' && !renderedPages.art) {
-                ensureMuxScriptLoaded();
+                const hasArtMux = artProjects.some(p =>
+                    (p.slides || []).some(s => s.type === 'mux') ||
+                    (p.documentaries || []).some(d => d.type === 'mux')
+                );
+                if (hasArtMux) ensureMuxScriptLoaded();
                 renderArtSection();
             } else if (page === 'goycast' && !renderedPages.goycast) {
-                ensureMuxScriptLoaded();
+                const hasGoyMux = goycastEpisodes.some(ep => !(ep.videoSrc || ep.src) && !!ep.playbackId);
+                if (hasGoyMux) ensureMuxScriptLoaded();
                 renderGoycastSection();
             }
         }

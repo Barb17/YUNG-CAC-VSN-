@@ -110,9 +110,9 @@
 <div class="container">
     <h1>YNGCAC — PANNELLO CONTENUTI</h1>
 
-    <!-- CONFIGURAZIONE GITHUB -->
+    <!-- CONFIGURAZIONE GITHUB & CLOUDFLARE R2 -->
     <div class="card">
-        <h2>1. Connessione GitHub</h2>
+        <h2>1. Connessione GitHub & Cloudflare R2</h2>
         <div class="grid-2">
             <div>
                 <label>Username GitHub</label>
@@ -131,6 +131,8 @@
                 <input type="password" id="gh-token" placeholder="Incolla il tuo token GitHub">
             </div>
         </div>
+        <label>URL Pubblico Base Cloudflare R2 (opzionale — es. https://media.yungcac.it oppure https://pub-xxxx.r2.dev)</label>
+        <input type="text" id="r2-base-url" placeholder="https://media.yungcac.it (se lo imposti, puoi scrivere solo es. goycast/ep5.mp4)">
         <button class="btn-black" id="save-cfg-btn">Salva Dati Accesso & Sincronizza Sito</button>
         <span id="sync-status" style="margin-left:10px; font-size:0.85em; color:#555;"></span>
     </div>
@@ -139,7 +141,7 @@
     <div class="tabs">
         <button class="tab-btn active" data-tab="snd">SND (Musica & Singoli)</button>
         <button class="tab-btn" data-tab="art">ART (Gallerie & Documentari)</button>
-        <button class="tab-btn" data-tab="goycast">GOYCAST (Episodi Mux)</button>
+        <button class="tab-btn" data-tab="goycast">GOYCAST (Video R2 / Mux)</button>
     </div>
 
     <!-- SEZIONE SND -->
@@ -197,7 +199,7 @@
         </div>
 
         <div class="card">
-            <h2>2. Aggiungi Slide (Foto / Video MP4 / Mux) al Carosello</h2>
+            <h2>2. Aggiungi Slide (Foto / Video R2 / Video MP4 / Mux) al Carosello</h2>
             <label>Seleziona Progetto ART</label>
             <select id="art-select-proj"></select>
             <label>Didascalia sotto la slide</label>
@@ -205,12 +207,19 @@
             <label>Tipo di Contenuto</label>
             <select id="art-slide-type">
                 <option value="image">Immagine (.jpg / .png)</option>
-                <option value="video">File Video breve (.mp4)</option>
+                <option value="r2">Video Cloudflare R2 / URL Esterno (.mp4 / .webm)</option>
+                <option value="video">File Video breve su GitHub (.mp4, max 25MB)</option>
                 <option value="mux">Video Mux (Playback ID)</option>
             </select>
             <div id="art-slide-file-box">
                 <label>Seleziona File dal dispositivo</label>
                 <input type="file" id="art-slide-file">
+            </div>
+            <div id="art-slide-r2-box" style="display:none;">
+                <label>URL Video Cloudflare R2 (completo https://... oppure percorso es. art/clip1.mp4)</label>
+                <input type="text" id="art-slide-r2-url" placeholder="https://media.yungcac.it/art/clip1.mp4">
+                <label>Copertina Video / Poster (opzionale, .jpg/.png caricato sul sito)</label>
+                <input type="file" id="art-slide-r2-poster" accept="image/*">
             </div>
             <div id="art-slide-mux-box" style="display:none;">
                 <label>Incolla Playback ID di Mux</label>
@@ -225,9 +234,30 @@
             <select id="art-doc-select-proj"></select>
             <label>Titolo / Didascalia Documentario</label>
             <input type="text" id="art-doc-desc" placeholder="es. NOME DOCUMENTARY">
-            <label>Playback ID di Mux</label>
-            <input type="text" id="art-doc-mux" placeholder="es. u3hjsd5RA01nMH029b6JOb17hTTpnOTD98W9K601VtI2QA">
-            <button class="btn-black" id="art-add-doc-btn">+ Aggiungi Documentario Mux</button>
+            <label>Sorgente Video</label>
+            <select id="art-doc-source-type">
+                <option value="r2">Cloudflare R2 / URL Video (.mp4 / .webm)</option>
+                <option value="mux">Mux (Playback ID)</option>
+            </select>
+            <div id="art-doc-r2-box">
+                <label>URL Video Cloudflare R2 (completo https://... oppure percorso es. art/doc.mp4)</label>
+                <input type="text" id="art-doc-r2-url" placeholder="https://media.yungcac.it/art/documentario.mp4">
+                <div class="grid-2">
+                    <div>
+                        <label>Copertina / Poster (opzionale, carica file)</label>
+                        <input type="file" id="art-doc-poster-file" accept="image/*">
+                    </div>
+                    <div>
+                        <label>Oppure URL Copertina / Poster (opzionale)</label>
+                        <input type="text" id="art-doc-poster-url" placeholder="https://media.yungcac.it/art/doc.jpg">
+                    </div>
+                </div>
+            </div>
+            <div id="art-doc-mux-box" style="display:none;">
+                <label>Playback ID di Mux</label>
+                <input type="text" id="art-doc-mux" placeholder="es. u3hjsd5RA01nMH029b6JOb17hTTpnOTD98W9K601VtI2QA">
+            </div>
+            <button class="btn-black" id="art-add-doc-btn">+ Aggiungi Documentario</button>
         </div>
 
         <div class="card">
@@ -240,12 +270,39 @@
     <div id="tab-goycast" class="tab-section">
         <div class="card">
             <h2>Aggiungi Nuovo Episodio GOYCAST</h2>
-            <label>Titolo Episodio</label>
-            <input type="text" id="goy-new-title" placeholder="es. EP.5 TITOLO EPISODIO">
-            <label>Data (mostrata sotto il video)</label>
-            <input type="text" id="goy-new-date" placeholder="es. 25-10-2026">
-            <label>Playback ID di Mux</label>
-            <input type="text" id="goy-new-mux" placeholder="es. H3ASDsomOVIqQEmGxE00d00BoFwIF101S1BwX931c338rs">
+            <div class="grid-2">
+                <div>
+                    <label>Titolo Episodio</label>
+                    <input type="text" id="goy-new-title" placeholder="es. EP.5 TITOLO EPISODIO">
+                </div>
+                <div>
+                    <label>Data (mostrata sotto il video)</label>
+                    <input type="text" id="goy-new-date" placeholder="es. 29-12-2026">
+                </div>
+            </div>
+            <label>Sorgente Video</label>
+            <select id="goy-new-source-type">
+                <option value="r2">Cloudflare R2 / URL Video (.mp4 / .webm)</option>
+                <option value="mux">Mux (Playback ID)</option>
+            </select>
+            <div id="goy-r2-box">
+                <label>URL Video Cloudflare R2 (completo https://... oppure percorso es. goycast/ep5.mp4)</label>
+                <input type="text" id="goy-new-video-url" placeholder="https://media.yungcac.it/goycast/ep5.mp4">
+                <div class="grid-2">
+                    <div>
+                        <label>Copertina Episodio / Poster (opzionale, carica file)</label>
+                        <input type="file" id="goy-new-poster-file" accept="image/*">
+                    </div>
+                    <div>
+                        <label>Oppure URL Copertina / Poster (opzionale)</label>
+                        <input type="text" id="goy-new-poster-url" placeholder="https://media.yungcac.it/goycast/ep5.jpg">
+                    </div>
+                </div>
+            </div>
+            <div id="goy-mux-box" style="display:none;">
+                <label>Playback ID di Mux</label>
+                <input type="text" id="goy-new-mux" placeholder="es. H3ASDsomOVIqQEmGxE00d00BoFwIF101S1BwX931c338rs">
+            </div>
             <button class="btn-black" id="goy-add-btn">+ Aggiungi Episodio GOYCAST</button>
         </div>
 
@@ -364,29 +421,56 @@ document.querySelectorAll('.tab-btn').forEach(btn => {
     });
 });
 
-// Mostra/nascondi campo file o Mux ID nella sezione ART
+// Mostra/nascondi campi sorgente video nella sezione ART e GOYCAST
 document.getElementById('art-slide-type').addEventListener('change', e => {
-    const isMux = e.target.value === 'mux';
-    document.getElementById('art-slide-file-box').style.display = isMux ? 'none' : 'block';
-    document.getElementById('art-slide-mux-box').style.display  = isMux ? 'block' : 'none';
+    const val = e.target.value;
+    document.getElementById('art-slide-file-box').style.display = (val === 'image' || val === 'video') ? 'block' : 'none';
+    document.getElementById('art-slide-r2-box').style.display   = (val === 'r2') ? 'block' : 'none';
+    document.getElementById('art-slide-mux-box').style.display  = (val === 'mux') ? 'block' : 'none';
+});
+
+document.getElementById('art-doc-source-type').addEventListener('change', e => {
+    const isR2 = e.target.value === 'r2';
+    document.getElementById('art-doc-r2-box').style.display  = isR2 ? 'block' : 'none';
+    document.getElementById('art-doc-mux-box').style.display = isR2 ? 'none' : 'block';
+});
+
+document.getElementById('goy-new-source-type').addEventListener('change', e => {
+    const isR2 = e.target.value === 'r2';
+    document.getElementById('goy-r2-box').style.display  = isR2 ? 'block' : 'none';
+    document.getElementById('goy-mux-box').style.display = isR2 ? 'none' : 'block';
 });
 
 // Carica credenziali salvate nel browser
-const ghOwner  = document.getElementById('gh-owner');
-const ghRepo   = document.getElementById('gh-repo');
-const ghBranch = document.getElementById('gh-branch');
-const ghToken  = document.getElementById('gh-token');
+const ghOwner   = document.getElementById('gh-owner');
+const ghRepo    = document.getElementById('gh-repo');
+const ghBranch  = document.getElementById('gh-branch');
+const ghToken   = document.getElementById('gh-token');
+const r2BaseUrl = document.getElementById('r2-base-url');
 
-ghOwner.value  = localStorage.getItem('yngcac_gh_owner')  || localStorage.getItem('lvevr_gh_owner') || '';
-ghRepo.value   = localStorage.getItem('yngcac_gh_repo')   || '';
-ghBranch.value = localStorage.getItem('yngcac_gh_branch') || 'main';
-ghToken.value  = localStorage.getItem('yngcac_gh_token')  || localStorage.getItem('lvevr_gh_token') || '';
+ghOwner.value   = localStorage.getItem('yngcac_gh_owner')   || localStorage.getItem('lvevr_gh_owner') || '';
+ghRepo.value    = localStorage.getItem('yngcac_gh_repo')    || '';
+ghBranch.value  = localStorage.getItem('yngcac_gh_branch')  || 'main';
+ghToken.value   = localStorage.getItem('yngcac_gh_token')   || localStorage.getItem('lvevr_gh_token') || '';
+r2BaseUrl.value = localStorage.getItem('yngcac_r2_base_url') || '';
+
+function resolveR2Url(rawInput) {
+    const val = (rawInput || '').trim();
+    if (!val) return '';
+    if (/^https?:\/\//i.test(val)) return val;
+    const base = (r2BaseUrl.value || '').trim().replace(/\/+$/, '');
+    if (!base) return val;
+    const cleanRel = val.replace(/^\/+/, '');
+    const encodedRel = cleanRel.split('/').filter(Boolean).map(seg => encodeURIComponent(seg)).join('/');
+    return `${base}/${encodedRel}`;
+}
 
 document.getElementById('save-cfg-btn').addEventListener('click', async () => {
-    localStorage.setItem('yngcac_gh_owner',  ghOwner.value.trim());
-    localStorage.setItem('yngcac_gh_repo',   ghRepo.value.trim());
-    localStorage.setItem('yngcac_gh_branch', ghBranch.value.trim() || 'main');
-    localStorage.setItem('yngcac_gh_token',  ghToken.value.trim());
+    localStorage.setItem('yngcac_gh_owner',    ghOwner.value.trim());
+    localStorage.setItem('yngcac_gh_repo',     ghRepo.value.trim());
+    localStorage.setItem('yngcac_gh_branch',   ghBranch.value.trim() || 'main');
+    localStorage.setItem('yngcac_gh_token',    ghToken.value.trim());
+    localStorage.setItem('yngcac_r2_base_url', r2BaseUrl.value.trim());
     await syncFromSite();
 });
 
@@ -603,13 +687,19 @@ function renderAdminLists() {
     const goyList     = document.getElementById('goy-list');
     const goyListFrag = document.createDocumentFragment();
     siteData.goycast.forEach((ep, gi) => {
+        const directUrl = ep.videoSrc || ep.src || '';
+        const isR2 = !!directUrl;
+        const sourceBadge = isR2
+            ? `<span class="badge-lrc">R2 / MP4</span> <span class="badge">${escapeHtml(directUrl)}</span>`
+            : `<span class="badge">MUX</span> <span class="badge">${escapeHtml(ep.playbackId || '')}</span>`;
+        const posterBadge = ep.poster ? ' <span class="badge">POSTER ✓</span>' : '';
         const div = document.createElement('div');
         div.className = 'item-row';
         div.innerHTML = `
             <div class="item-header">
                 <div>
                     <div class="item-title">#${gi + 1} — ${escapeHtml(ep.title)}</div>
-                    <div class="item-sub">Data: ${escapeHtml(ep.date || '')} — Mux ID: <span class="badge">${escapeHtml(ep.playbackId || '')}</span></div>
+                    <div class="item-sub">Data: ${escapeHtml(ep.date || '')} — ${sourceBadge}${posterBadge}</div>
                 </div>
                 <div class="action-group">
                     <button class="btn-move" title="Sposta Su" data-move-goy="${gi}:-1" ${gi === 0 ? 'disabled' : ''}>▲</button>
@@ -706,6 +796,19 @@ document.getElementById('art-add-slide-btn').addEventListener('click', () => {
         if (!muxId) { alert('Inserisci il Playback ID di Mux.'); return; }
         siteData.art[projIdx].slides.push({ type: 'mux', playbackId: muxId, desc });
         document.getElementById('art-slide-mux').value = '';
+    } else if (type === 'r2') {
+        const videoUrl = resolveR2Url(document.getElementById('art-slide-r2-url').value);
+        if (!videoUrl) { alert('Inserisci l\'URL del video su Cloudflare R2.'); return; }
+        const slideObj = { type: 'video', src: videoUrl, desc };
+        const posterFile = document.getElementById('art-slide-r2-poster').files[0];
+        if (posterFile) {
+            const posterPath = 'IMMAGINE/POSTER/' + posterFile.name;
+            queueFile(posterPath, posterFile);
+            slideObj.poster = posterPath;
+        }
+        siteData.art[projIdx].slides.push(slideObj);
+        document.getElementById('art-slide-r2-url').value = '';
+        document.getElementById('art-slide-r2-poster').value = '';
     } else {
         const file = document.getElementById('art-slide-file').files[0];
         if (!file) { alert('Seleziona il file da caricare.'); return; }
@@ -720,26 +823,70 @@ document.getElementById('art-add-slide-btn').addEventListener('click', () => {
 });
 
 document.getElementById('art-add-doc-btn').addEventListener('click', () => {
-    const projIdx = parseInt(document.getElementById('art-doc-select-proj').value, 10);
-    const desc    = document.getElementById('art-doc-desc').value.trim();
-    const muxId   = document.getElementById('art-doc-mux').value.trim();
-    if (isNaN(projIdx) || !muxId) { alert('Seleziona un progetto e incolla il Playback ID di Mux.'); return; }
+    const projIdx    = parseInt(document.getElementById('art-doc-select-proj').value, 10);
+    const desc       = document.getElementById('art-doc-desc').value.trim();
+    const sourceType = document.getElementById('art-doc-source-type').value;
+    if (isNaN(projIdx)) { alert('Seleziona un progetto ART.'); return; }
     if (!siteData.art[projIdx].documentaries) siteData.art[projIdx].documentaries = [];
-    siteData.art[projIdx].documentaries.push({ type: 'mux', playbackId: muxId, desc });
+
+    if (sourceType === 'r2') {
+        const videoUrl = resolveR2Url(document.getElementById('art-doc-r2-url').value);
+        if (!videoUrl) { alert('Incolla l\'URL del video su Cloudflare R2 (o imposta il Base URL in alto).'); return; }
+        const docObj = { type: 'video', src: videoUrl, desc };
+        const posterFile = document.getElementById('art-doc-poster-file').files[0];
+        const posterUrl  = resolveR2Url(document.getElementById('art-doc-poster-url').value);
+        if (posterFile) {
+            const posterPath = 'IMMAGINE/POSTER/' + posterFile.name;
+            queueFile(posterPath, posterFile);
+            docObj.poster = posterPath;
+        } else if (posterUrl) {
+            docObj.poster = posterUrl;
+        }
+        siteData.art[projIdx].documentaries.push(docObj);
+        document.getElementById('art-doc-r2-url').value = '';
+        document.getElementById('art-doc-poster-file').value = '';
+        document.getElementById('art-doc-poster-url').value = '';
+    } else {
+        const muxId = document.getElementById('art-doc-mux').value.trim();
+        if (!muxId) { alert('Incolla il Playback ID di Mux.'); return; }
+        siteData.art[projIdx].documentaries.push({ type: 'mux', playbackId: muxId, desc });
+        document.getElementById('art-doc-mux').value = '';
+    }
     document.getElementById('art-doc-desc').value = '';
-    document.getElementById('art-doc-mux').value  = '';
     renderAdminLists();
 });
 
 document.getElementById('goy-add-btn').addEventListener('click', () => {
-    const title = document.getElementById('goy-new-title').value.trim();
-    const date  = document.getElementById('goy-new-date').value.trim();
-    const muxId = document.getElementById('goy-new-mux').value.trim();
-    if (!title || !muxId) { alert('Inserisci il titolo dell\'episodio e il Playback ID di Mux.'); return; }
-    siteData.goycast.push({ title, date, playbackId: muxId });
+    const title      = document.getElementById('goy-new-title').value.trim();
+    const date       = document.getElementById('goy-new-date').value.trim();
+    const sourceType = document.getElementById('goy-new-source-type').value;
+    if (!title) { alert('Inserisci il titolo dell\'episodio.'); return; }
+
+    if (sourceType === 'r2') {
+        const videoUrl = resolveR2Url(document.getElementById('goy-new-video-url').value);
+        if (!videoUrl) { alert('Inserisci l\'URL del video su Cloudflare R2 (es. https://media.yungcac.it/goycast/ep5.mp4).'); return; }
+        const epObj = { title, date, videoSrc: videoUrl };
+        const posterFile = document.getElementById('goy-new-poster-file').files[0];
+        const posterUrl  = resolveR2Url(document.getElementById('goy-new-poster-url').value);
+        if (posterFile) {
+            const posterPath = 'IMMAGINE/POSTER/' + posterFile.name;
+            queueFile(posterPath, posterFile);
+            epObj.poster = posterPath;
+        } else if (posterUrl) {
+            epObj.poster = posterUrl;
+        }
+        siteData.goycast.push(epObj);
+        document.getElementById('goy-new-video-url').value = '';
+        document.getElementById('goy-new-poster-file').value = '';
+        document.getElementById('goy-new-poster-url').value = '';
+    } else {
+        const muxId = document.getElementById('goy-new-mux').value.trim();
+        if (!muxId) { alert('Inserisci il Playback ID di Mux.'); return; }
+        siteData.goycast.push({ title, date, playbackId: muxId });
+        document.getElementById('goy-new-mux').value = '';
+    }
     document.getElementById('goy-new-title').value = '';
     document.getElementById('goy-new-date').value  = '';
-    document.getElementById('goy-new-mux').value   = '';
     renderAdminLists();
 });
 
@@ -1185,10 +1332,11 @@ document.getElementById('publish-btn').addEventListener('click', async () => {
         return;
     }
 
-    localStorage.setItem('yngcac_gh_owner',  owner);
-    localStorage.setItem('yngcac_gh_repo',   repo);
-    localStorage.setItem('yngcac_gh_branch', branch);
-    localStorage.setItem('yngcac_gh_token',  token);
+    localStorage.setItem('yngcac_gh_owner',    owner);
+    localStorage.setItem('yngcac_gh_repo',     repo);
+    localStorage.setItem('yngcac_gh_branch',   branch);
+    localStorage.setItem('yngcac_gh_token',    token);
+    localStorage.setItem('yngcac_r2_base_url', r2BaseUrl.value.trim());
 
     const btn    = document.getElementById('publish-btn');
     const status = document.getElementById('publish-status');
